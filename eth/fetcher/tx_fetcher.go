@@ -487,6 +487,10 @@ func (f *TxFetcher) Enqueue(peer string, version uint, txs []*types.Transaction,
 		if violation != nil {
 			break
 		}
+		// If we encountered a protocol violation, disconnect this peer.
+		if violation != nil {
+			break
+		}
 	}
 	select {
 	case f.cleanup <- &txDelivery{origin: peer, hashes: added, metas: metas, direct: direct, accepted: poolAccepted, arrival: arrival, violation: violation}:
