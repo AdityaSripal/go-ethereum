@@ -162,6 +162,9 @@ func validateBlobSidecar(tx *types.Transaction, head *types.Header, opts *Valida
 	if len(hashes) == 0 {
 		return errors.New("blobless blob transaction")
 	}
+	if maxBlobs := opts.Config.GetMaxBlobsPerTransaction(); len(hashes) > maxBlobs {
+		return fmt.Errorf("too many blobs in transaction: have %d, permitted %d", len(hashes), maxBlobs)
+	}
 	if err := sidecar.ValidateBlobCommitmentHashes(hashes); err != nil {
 		return err
 	}
