@@ -207,7 +207,7 @@ func TestCallRejectionFallback(t *testing.T) {
 	args := map[string]any{"from": testSender, "to": testTarget, "blobVersionedHashes": []common.Hash{blob}, "maxFeePerBlobGas": "0x1"}
 	var result json.RawMessage
 	requireErrorCode(t, client.Call(&result, "trace_call", args, Outputs{}, "latest", nil, map[string]any{"blobBaseFee": "0x2"}), -32003)
-	args["blobVersionedHashes"] = slices.Repeat([]common.Hash{blob}, params.BlobTxMaxBlobs+1)
+	args["blobVersionedHashes"] = slices.Repeat([]common.Hash{blob}, params.DefaultBlobTxMaxBlobs+1)
 	delete(args, "maxFeePerBlobGas")
 	requireErrorCode(t, client.Call(&result, "trace_call", args, Outputs{}), -32003)
 	requireErrorCode(t, client.Call(&result, "trace_callMany", []any{[]any{args, Outputs{}}}), -32003)
@@ -224,7 +224,7 @@ func TestCallRejectionFallback(t *testing.T) {
 	requireErrorCode(t, client.Call(&result, "trace_call", map[string]any{"from": testSender, "to": testTarget, "authorizationList": auth}, Outputs{}), -32003)
 	// Before Osaka, the per-transaction blob limit does not apply.
 	var many Execution
-	if err := client.Call(&many, "trace_call", map[string]any{"from": testSender, "to": testTarget, "blobVersionedHashes": slices.Repeat([]common.Hash{blob}, params.BlobTxMaxBlobs+1)}, Outputs{}); err != nil {
+	if err := client.Call(&many, "trace_call", map[string]any{"from": testSender, "to": testTarget, "blobVersionedHashes": slices.Repeat([]common.Hash{blob}, params.DefaultBlobTxMaxBlobs+1)}, Outputs{}); err != nil {
 		t.Fatalf("pre-Osaka blob count: %v", err)
 	}
 	// Defects no transaction can carry stay -32602 at an earlier fork, ahead
