@@ -188,7 +188,7 @@ func TestValidateTransactionBlobless(t *testing.T) {
 				Gas:        21000,
 				To:         common.Address{0x01},
 				Value:      uint256.NewInt(0),
-				BlobFeeCap: uint256.NewInt(params.BlobTxMinBlobGasprice),
+				BlobFeeCap: uint256.NewInt(params.DefaultBlobTxMinBlobGasprice),
 				BlobHashes: tt.hashes,
 			})
 			key, err := crypto.GenerateKey()
@@ -210,7 +210,7 @@ func TestValidateTransactionBlobless(t *testing.T) {
 				Config:       params.MergedTestChainConfig,
 				Accept:       0xff,
 				MaxSize:      10 * 1024 * 1024,
-				MaxBlobCount: params.BlobTxMaxBlobs,
+				MaxBlobCount: params.DefaultBlobTxMaxBlobs,
 				MinTip:       big.NewInt(0),
 			}
 			err = ValidateTransaction(tx, head, signer, opts)
