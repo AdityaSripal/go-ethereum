@@ -26,16 +26,13 @@ import (
 	"github.com/ethereum/go-ethereum/params"
 )
 
-var (
-	minBlobGasPrice = big.NewInt(params.BlobTxMinBlobGasprice)
-)
-
 // BlobConfig contains the parameters for blob-related formulas.
 // These can be adjusted in a fork.
 type BlobConfig struct {
-	Target         int
-	Max            int
-	UpdateFraction uint64
+	Target          int
+	Max             int
+	UpdateFraction  uint64
+	MinBlobGasPrice uint64
 }
 
 func (bc *BlobConfig) maxBlobGas() uint64 {
@@ -44,7 +41,7 @@ func (bc *BlobConfig) maxBlobGas() uint64 {
 
 // blobBaseFee computes the blob fee.
 func (bc *BlobConfig) blobBaseFee(excessBlobGas uint64) *big.Int {
-	return fakeExponential(minBlobGasPrice, new(big.Int).SetUint64(excessBlobGas), new(big.Int).SetUint64(bc.UpdateFraction))
+	return fakeExponential(new(big.Int).SetUint64(bc.MinBlobGasPrice), new(big.Int).SetUint64(excessBlobGas), new(big.Int).SetUint64(bc.UpdateFraction))
 }
 
 // blobPrice returns the price of one blob in Wei.
@@ -73,8 +70,6 @@ func latestBlobConfig(cfg *params.ChainConfig, time uint64) (BlobConfig, error) 
 		bc = s.BPO2
 	case cfg.IsBPO1(london, time) && s.BPO1 != nil:
 		bc = s.BPO1
-	case cfg.IsOsaka(london, time) && s.Osaka != nil:
-		bc = s.Osaka
 	case cfg.IsPrague(london, time) && s.Prague != nil:
 		bc = s.Prague
 	case cfg.IsCancun(london, time) && s.Cancun != nil:
@@ -84,9 +79,10 @@ func latestBlobConfig(cfg *params.ChainConfig, time uint64) (BlobConfig, error) 
 	}
 
 	return BlobConfig{
-		Target:         bc.Target,
-		Max:            bc.Max,
-		UpdateFraction: bc.UpdateFraction,
+		Target:          bc.Target,
+		Max:             bc.Max,
+		UpdateFraction:  bc.UpdateFraction,
+		MinBlobGasPrice: cfg.GetMinBlobGasPrice(),
 	}, nil
 }
 
@@ -177,6 +173,16 @@ func CalcBlobFee(config *params.ChainConfig, header *types.Header) *big.Int {
 		panic("calculating blob fee on unsupported fork")
 	}
 	return blobConfig.blobBaseFee(*header.ExcessBlobGas)
+}
+
+// CalcNextBlobFee calculates the blob fee of the block following the given header.
+// It is the blob fee counterpart of eip1559.CalcBaseFee: the excess blob gas is
+// derived from the given header, and the blob parameters are looked up at the
+// timestamp of that header, which is also how the last baseFeePerBlobGas entry
+// of eth_feeHistory is derived.
+func CalcNextBlobFee(config *params.ChainConfig, header *types.Header) *big.Int {
+	excess := CalcExcessBlobGas(config, header, header.Time)
+	return CalcBlobFee(config, &types.Header{Time: header.Time, ExcessBlobGas: &excess})
 }
 
 // MaxBlobsPerBlock returns the max blobs per block for a block at the given timestamp.
